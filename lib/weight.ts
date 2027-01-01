@@ -24,6 +24,14 @@ export function formatShortDate(iso: string): string {
   return `${Number(m)}/${Number(d)}`;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-21" → "Dec. 21" - unlike 12/21, cannot be read as a fraction or set count. */
+export function formatMonthDay(iso: string): string {
+  const [, m, d] = iso.split('-').map(Number);
+  return `${MONTHS[m - 1]}. ${d}`;
+}
+
 /**
  * Evenly spaced date labels across [startIso, endIso] (inclusive).
  * Count is chosen by the caller from available width; dates are uniform in day-space

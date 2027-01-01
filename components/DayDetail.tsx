@@ -6,7 +6,7 @@ import type { DayInfo, TrainingLogEntry, TrainingStatus } from '@/lib/types';
 import { hasCompletionChoice, isCompletedYes } from '@/lib/training-log';
 import { formatDisplayDate } from '@/lib/day-info';
 import { todayISO } from '@/lib/cycle';
-import { formatShortDate } from '@/lib/weight';
+import { formatMonthDay } from '@/lib/weight';
 import { restoreNotes, writeNotesDraft } from '@/lib/notes-draft';
 import { useLocale, useT } from '@/lib/i18n';
 import type { RecordedTraining } from '@/lib/training-log';
@@ -196,7 +196,7 @@ export function DayDetail({
                 onClick={() => handleNotesChange(lastSession.entry.notes)}
                 className="min-h-11 shrink-0 rounded-xl border border-low/25 bg-low-light px-3.5 text-sm font-semibold text-low-dark transition hover:border-low/40 active:scale-[0.98]"
               >
-                {t('day.fillLast', { date: formatShortDate(lastSession.date) })}
+                {t('day.fillLast', { date: formatMonthDay(lastSession.date) })}
               </button>
             ) : null}
           </div>

@@ -7,7 +7,7 @@ import type { AppState, UserProfile } from '@/lib/types';
 import { formatDisplayDate } from '@/lib/day-info';
 import { todayISO } from '@/lib/cycle';
 import { calculateBmi, getBmiCategory, parsePositiveNumber } from '@/lib/bmi';
-import { formatShortDate, getLatestWeight, getWeightSeries } from '@/lib/weight';
+import { formatMonthDay, getLatestWeight, getWeightSeries } from '@/lib/weight';
 import { useLocale, useT } from '@/lib/i18n';
 import { BmiGauge } from './BmiGauge';
 
@@ -392,7 +392,7 @@ export function ProfilePanel({
                     className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl bg-danger-soft px-3 py-1 text-sm"
                   >
                     <span className="font-medium text-danger-text">
-                      {t('profile.deleteWeightConfirm', { date: formatShortDate(date), weight })}
+                      {t('profile.deleteWeightConfirm', { date: formatMonthDay(date), weight })}
                     </span>
                     <span className="ml-auto flex shrink-0 gap-2">
                       <button
