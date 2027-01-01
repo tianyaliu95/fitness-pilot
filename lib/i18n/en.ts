@@ -136,6 +136,12 @@ export const en = {
   'day.weightSection': 'Weight',
   'day.weightFuture': 'Weigh-ins can be logged through today.',
   'day.resetTitle': 'Clear Yes/No',
+  'day.fillLast': 'Use last ({date})',
+  'day.notesDraft': 'Draft kept on this device. Choose Yes or No below to save it.',
+  'day.historySection': 'Previous {workout}',
+  'day.historyHint': 'Earlier notes from the same cycle day - handy for comparing sets and loads.',
+  'day.historyEmpty': 'No earlier {workout} sessions yet.',
+  'day.historyMore': 'See all in Workout Log',
 
   // Profile
   'profile.title': 'Profile',
@@ -213,6 +219,7 @@ export const en = {
   'onboarding.step8Pause':
     'Pause a Day holds tomorrow on the same cycle day and marks today incomplete - for sick days or travel.',
   'onboarding.step8Reset': 'Reset Cycle sets today to a chosen day in the cycle.',
+  'profile.deleteWeightConfirm': 'Delete {date}, {weight} kg?',
   'profile.deleteWeight': 'Delete weigh-in for {date}',
   'profile.nameUnset': 'Name Not Set',
   'profile.empty': 'Not Set',
@@ -290,7 +297,7 @@ export const en = {
   'log.subtitle': 'Past Sessions at a Glance',
   'log.empty': 'No workouts logged yet',
   'log.emptyHint':
-    'Open a day from the calendar or home, choose Yes/No, and save to start logging',
+    'Open a day from the calendar or home, add workout notes, and save to start logging',
   'log.goCalendar': 'Go to Calendar',
   'log.completed': 'Completed',
   'log.missed': 'Missed',
@@ -298,6 +305,10 @@ export const en = {
   'log.openDay': 'Open Day',
   'log.summary': 'Training Summary',
   'log.all': 'All records',
+  'log.filterLabel': 'Filter by workout',
+  'log.filterAll': 'All',
+  'log.filterEmpty': 'No {group} sessions yet',
+  'log.filterReset': 'Show all records',
   'log.pausedOriginal': 'Paused · Planned {workout}',
   'log.daysLogged': 'Days Logged',
   'log.completionRate': 'Completion Rate',

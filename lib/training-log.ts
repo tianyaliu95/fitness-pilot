@@ -9,6 +9,7 @@ import { buildDayInfo } from './day-info';
 
 export interface RecordedTraining {
   date: string;
+  cycleDayIndex: number;
   entry: TrainingLogEntry;
   /** User/schedule workout name (never localized). */
   plannedWorkout: string;
@@ -122,6 +123,7 @@ export function getListedTrainings(
     const day = buildDayInfo(date, state);
     return {
       date,
+      cycleDayIndex: day.cycleDayIndex,
       entry,
       plannedWorkout: day.scheduledWorkout,
       isDelayed: day.isDelayed,
@@ -137,6 +139,36 @@ export function getRecordedTrainings(
 ): RecordedTraining[] {
   return getListedTrainings(trainingLog, state).filter((r) =>
     isRecordedEntry(r.entry)
+  );
+}
+
+export function hasNotes(record: RecordedTraining): boolean {
+  return record.entry.notes.trim().length > 0;
+}
+
+/**
+ * Same day of the cycle (Day 1, Day 2, …), whatever the workout was called then.
+ * Paused days were not trained, so they only match when marked completed.
+ */
+export function isSessionOfCycleDay(
+  record: RecordedTraining,
+  cycleDayIndex: number
+): boolean {
+  if (record.isDelayed && !isCompletedYes(record.entry)) return false;
+  return record.cycleDayIndex === cycleDayIndex;
+}
+
+/** Earlier sessions with notes from the same cycle day, newest first. */
+export function getSameWorkoutHistory(
+  state: AppState,
+  currentDate: string,
+  cycleDayIndex: number
+): RecordedTraining[] {
+  return getListedTrainings(state.trainingLog, state).filter(
+    (record) =>
+      record.date < currentDate &&
+      hasNotes(record) &&
+      isSessionOfCycleDay(record, cycleDayIndex)
   );
 }
 

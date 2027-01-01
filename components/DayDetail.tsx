@@ -1,18 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DayInfo, TrainingLogEntry, TrainingStatus } from '@/lib/types';
-import { hasCompletionChoice } from '@/lib/training-log';
+import { hasCompletionChoice, isCompletedYes } from '@/lib/training-log';
 import { formatDisplayDate } from '@/lib/day-info';
 import { todayISO } from '@/lib/cycle';
+import { formatShortDate } from '@/lib/weight';
+import { restoreNotes, writeNotesDraft } from '@/lib/notes-draft';
 import { useLocale, useT } from '@/lib/i18n';
+import type { RecordedTraining } from '@/lib/training-log';
 import { SaveBar } from './SaveBar';
+import { SameWorkoutHistory } from './SameWorkoutHistory';
 
 interface DayDetailProps {
   day: DayInfo;
+  /** Whose unsaved notes to keep on this device; null disables drafts. */
+  draftOwner: string | null;
+  /** Short name of this cycle day, e.g. 背. */
+  historyName: string;
   savedTraining: TrainingLogEntry | null;
   savedWeight: string;
+  sameWorkoutHistory: RecordedTraining[];
   cloudSyncing: boolean;
   lastSavedAt: Date | null;
   cloudSaveError: string | null;
@@ -29,8 +38,11 @@ function statusToUi(completed: TrainingStatus | undefined): boolean | null {
 
 export function DayDetail({
   day,
+  draftOwner,
+  historyName,
   savedTraining,
   savedWeight,
+  sameWorkoutHistory,
   cloudSyncing,
   lastSavedAt,
   cloudSaveError,
@@ -41,15 +53,19 @@ export function DayDetail({
   const t = useT();
   const { bcp47 } = useLocale();
   const isLow = day.carbType === 'low';
-  const [draftNotes, setDraftNotes] = useState(savedTraining?.notes ?? '');
+  const savedNotes = savedTraining?.notes ?? '';
+  const [draftNotes, setDraftNotes] = useState(() =>
+    restoreNotes(draftOwner, day.date, savedNotes)
+  );
   const [draftWeight, setDraftWeight] = useState(savedWeight);
   const [selectedCompleted, setSelectedCompleted] = useState<boolean | null>(
     statusToUi(savedTraining?.completed)
   );
 
-  const savedNotes = savedTraining?.notes ?? '';
+  // Notes are saved exactly as typed, so trailing spaces and line breaks compare equal.
   const notesDirty = draftNotes !== savedNotes;
-  const weightDirty = draftWeight !== savedWeight;
+  const needsChoiceToSave = notesDirty && selectedCompleted === null && draftOwner !== null;
+  const weightDirty = draftWeight.trim() !== savedWeight.trim();
   const canLogWeight = day.date <= todayISO();
 
   useEffect(() => {
@@ -68,11 +84,31 @@ export function DayDetail({
     setSelectedCompleted(statusToUi(savedTraining?.completed));
   }, [savedTraining]);
 
+  // Grow with the content so a whole session is visible without scrolling inside the box.
+  const notesRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = notesRef.current;
+    if (!el) return;
+    const scrollY = window.scrollY;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
+  }, [draftNotes]);
+
+  // Prefer a session that was actually completed as the starting point.
+  const lastSession =
+    sameWorkoutHistory.find((r) => isCompletedYes(r.entry)) ?? sameWorkoutHistory[0];
+
+  function handleNotesChange(notes: string) {
+    setDraftNotes(notes);
+    if (draftOwner) writeNotesDraft(draftOwner, day.date, notes, savedNotes);
+  }
+
   function handleChoice(completed: boolean) {
     setSelectedCompleted(completed);
     onSave({
       completed: completed ? 'yes' : 'no',
-      notes: draftNotes.trim(),
+      notes: draftNotes,
     });
   }
 
@@ -80,7 +116,7 @@ export function DayDetail({
     if (selectedCompleted === null) return;
     onSave({
       completed: selectedCompleted ? 'yes' : 'no',
-      notes: draftNotes.trim(),
+      notes: draftNotes,
     });
   }
 
@@ -88,7 +124,7 @@ export function DayDetail({
     setSelectedCompleted(null);
     onSave({
       completed: 'unknown',
-      notes: draftNotes.trim(),
+      notes: draftNotes,
     });
   }
 
@@ -149,20 +185,46 @@ export function DayDetail({
             : t('day.plannedWorkout', { workout: day.workout })}
         </p>
 
-        <label className="mt-5 flex cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 transition hover:bg-surface-muted">
-          <input
-            type="checkbox"
-            checked={day.isDelayed}
-            onChange={(e) => onToggleDelay(e.target.checked)}
-            className="h-4 w-4 cursor-pointer rounded border-ink/20 text-ink focus-visible:ring-2 focus-visible:ring-low/40"
-          />
-          <div>
-            <span className="text-sm font-medium text-ink">
-              {day.isToday ? t('day.pauseTodayQ') : t('day.pauseDayQ')}
-            </span>
-            <p className="mt-0.5 text-xs text-ink-faint">{t('day.pauseHint')}</p>
+        <div className="mt-4">
+          <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
+            <label htmlFor="day-notes" className="text-sm font-medium text-ink">
+              {t('day.notesLabel')}
+            </label>
+            {lastSession && !draftNotes.trim() ? (
+              <button
+                type="button"
+                onClick={() => handleNotesChange(lastSession.entry.notes)}
+                className="min-h-11 shrink-0 rounded-xl border border-low/25 bg-low-light px-3.5 text-sm font-semibold text-low-dark transition hover:border-low/40 active:scale-[0.98]"
+              >
+                {t('day.fillLast', { date: formatShortDate(lastSession.date) })}
+              </button>
+            ) : null}
           </div>
-        </label>
+          <textarea
+            id="day-notes"
+            ref={notesRef}
+            value={draftNotes}
+            onChange={(e) => handleNotesChange(e.target.value)}
+            placeholder={t('day.notesDetailPh')}
+            rows={5}
+            className="block w-full resize-none overflow-hidden rounded-xl border border-ink/10 bg-surface px-3 py-2.5 text-base text-ink outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-low/40"
+          />
+        </div>
+
+        {needsChoiceToSave ? (
+          <p className="mt-1 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-800">
+            {t('day.notesDraft')}
+          </p>
+        ) : (
+          <SaveBar
+            embedded
+            dirty={notesDirty && selectedCompleted !== null}
+            saving={cloudSyncing}
+            lastSavedAt={lastSavedAt}
+            saveError={cloudSaveError}
+            onSave={handleSaveNotes}
+          />
+        )}
 
         <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm font-medium text-ink">{t('day.completionQ')}</span>
@@ -205,26 +267,26 @@ export function DayDetail({
           </div>
         </div>
 
-        <label className="mt-4 block">
-          <span className="mb-1 block text-xs font-medium text-ink-muted">{t('day.notesLabel')}</span>
-          <textarea
-            value={draftNotes}
-            onChange={(e) => setDraftNotes(e.target.value)}
-            placeholder={t('day.notesDetailPh')}
-            rows={5}
-            className="w-full resize-none rounded-xl border border-ink/10 bg-surface px-3 py-2.5 text-base text-ink outline-none transition focus-visible:ring-2 focus-visible:ring-low/40"
+        <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 transition hover:bg-surface-muted">
+          <input
+            type="checkbox"
+            checked={day.isDelayed}
+            onChange={(e) => onToggleDelay(e.target.checked)}
+            className="h-4 w-4 cursor-pointer rounded border-ink/20 text-ink focus-visible:ring-2 focus-visible:ring-low/40"
           />
+          <div>
+            <span className="text-sm font-medium text-ink">
+              {day.isToday ? t('day.pauseTodayQ') : t('day.pauseDayQ')}
+            </span>
+            <p className="mt-0.5 text-xs text-ink-faint">{t('day.pauseHint')}</p>
+          </div>
         </label>
-
-        <SaveBar
-          embedded
-          dirty={notesDirty && selectedCompleted !== null}
-          saving={cloudSyncing}
-          lastSavedAt={lastSavedAt}
-          saveError={cloudSaveError}
-          onSave={handleSaveNotes}
-        />
       </div>
+
+      <SameWorkoutHistory
+        workout={historyName}
+        records={sameWorkoutHistory}
+      />
 
       <div className="mt-6 glass-panel rounded-3xl p-5 sm:p-6">
         <h2 className="font-semibold text-ink">{t('day.weightSection')}</h2>
