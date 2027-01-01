@@ -7,7 +7,7 @@ import type { AppState, UserProfile } from '@/lib/types';
 import { formatDisplayDate } from '@/lib/day-info';
 import { todayISO } from '@/lib/cycle';
 import { calculateBmi, getBmiCategory, parsePositiveNumber } from '@/lib/bmi';
-import { getLatestWeight, getWeightSeries } from '@/lib/weight';
+import { formatShortDate, getLatestWeight, getWeightSeries } from '@/lib/weight';
 import { useLocale, useT } from '@/lib/i18n';
 import { BmiGauge } from './BmiGauge';
 
@@ -107,6 +107,7 @@ export function ProfilePanel({
   const [draftProfile, setDraftProfile] = useState(state.profile);
   const [draftWeight, setDraftWeight] = useState('');
   const [editingProfile, setEditingProfile] = useState(false);
+  const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
 
   const savedWeight = state.weightLog[selectedDate] ?? '';
   const profileDirty = !profileEqual(draftProfile, state.profile);
@@ -184,6 +185,7 @@ export function ProfilePanel({
   }
 
   function handleDeleteEntry(date: string) {
+    setConfirmDeleteDate(null);
     onUpdate((prev) => {
       const nextLog = { ...prev.weightLog };
       delete nextLog[date];
@@ -383,10 +385,37 @@ export function ProfilePanel({
           <div className="min-h-0 flex-1 overflow-y-auto pr-1">
             {history.length > 0 ? (
               <ul className="space-y-2">
-                {history.map(([date, weight]) => (
+                {history.map(([date, weight]) =>
+                  confirmDeleteDate === date ? (
                   <li
                     key={date}
-                    className="group flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5 text-sm"
+                    className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl bg-danger-soft px-3 py-1 text-sm"
+                  >
+                    <span className="font-medium text-danger-text">
+                      {t('profile.deleteWeightConfirm', { date: formatShortDate(date), weight })}
+                    </span>
+                    <span className="ml-auto flex shrink-0 gap-2">
+                      <button
+                        type="button"
+                        autoFocus
+                        onClick={() => setConfirmDeleteDate(null)}
+                        className="min-h-11 rounded-xl px-3 font-medium text-ink-muted transition hover:text-ink"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEntry(date)}
+                        className="min-h-11 rounded-xl bg-danger px-4 font-semibold text-white transition hover:opacity-90"
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </span>
+                  </li>
+                  ) : (
+                  <li
+                    key={date}
+                    className="group flex items-center gap-2 min-h-11 rounded-xl bg-surface pl-3 text-sm"
                   >
                     <button
                       type="button"
@@ -403,16 +432,17 @@ export function ProfilePanel({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteEntry(date)}
+                      onClick={() => setConfirmDeleteDate(date)}
                       aria-label={t('profile.deleteWeight', {
                         date: formatDisplayDate(date, bcp47),
                       })}
-                      className="shrink-0 cursor-pointer rounded-lg p-1.5 text-ink-faint transition hover:bg-red-50 hover:text-red-600"
+                      className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition hover:bg-red-50 hover:text-red-600"
                     >
                       <TrashIcon />
                     </button>
                   </li>
-                ))}
+                  )
+                )}
               </ul>
             ) : (
               <p className="flex h-full items-center justify-center text-sm text-ink-faint">

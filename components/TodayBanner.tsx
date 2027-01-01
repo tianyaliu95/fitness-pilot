@@ -117,7 +117,8 @@ export function TodayBanner({ day, weightKg }: TodayBannerProps) {
           </p>
         </div>
 
-        <div className="border-t border-white/30 pt-4 sm:pt-5">
+        {/* Meal details are desktop-only: on phones they push the log buttons below the fold. */}
+        <div className="hidden border-t border-white/30 pt-4 sm:block sm:pt-5">
           <div className="overflow-hidden rounded-2xl bg-white/15 px-3 py-1 sm:px-4">
             {meals.map(({ key, labelKey }, i) => (
               <div

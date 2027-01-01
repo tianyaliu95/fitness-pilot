@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { PullToRefresh } from './PullToRefresh';
+import { SafeAreaTop } from './SafeAreaTop';
 import { Sidebar } from './Sidebar';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { AppStateProvider, useAppState } from '@/lib/storage';
@@ -68,7 +69,7 @@ function ShellLoading() {
       aria-busy="true"
     >
       <div className="hidden md:block" aria-hidden />
-      <main className="min-w-0 px-4 pb-mobile-nav pt-[max(2.25rem,env(safe-area-inset-top,0px))] sm:px-6 sm:pt-8 md:pb-10">
+      <main className="min-w-0 px-4 pb-mobile-nav pt-[max(2.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] sm:px-6 sm:pt-8 md:pb-10">
         <div className="mx-auto w-full max-w-4xl">
           <div className="mb-4 h-[3.25rem] sm:h-[3.35rem]" aria-hidden />
           <header className="md:hidden">
@@ -104,12 +105,13 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
     <div className="relative z-[1] min-h-screen md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       {/* Tab bar stays outside PullToRefresh so translateY does not re-root fixed. */}
       <Sidebar cloudSyncing={cloudSyncing} />
+      <SafeAreaTop />
       <PullToRefresh>
         <main
           className={`min-w-0 px-4 pb-mobile-nav sm:px-6 md:pb-10 ${
             touring
               ? 'pt-0'
-              : 'pt-[max(2.25rem,env(safe-area-inset-top,0px))] sm:pt-8'
+              : 'pt-[max(2.25rem,calc(env(safe-area-inset-top,0px)+0.75rem))] sm:pt-8'
           }`}
         >
           <div className="mx-auto w-full max-w-4xl">

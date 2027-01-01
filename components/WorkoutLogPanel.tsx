@@ -1,10 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { AppState } from '@/lib/types';
 import { formatDisplayDate } from '@/lib/day-info';
-import { getListedTrainings, getTrainingStats, isCompletedNo, isCompletedYes } from '@/lib/training-log';
+import {
+  getListedTrainings,
+  getTrainingStats,
+  hasNotes,
+  isCompletedNo,
+  isCompletedYes,
+  isSessionOfCycleDay,
+} from '@/lib/training-log';
+import {
+  getCycleDayFilterLabels,
+  readStoredDayFilter,
+  writeStoredDayFilter,
+} from '@/lib/workout-filter';
 import { useLocale, useT } from '@/lib/i18n';
 import {
   tourScrollMarginClass,
@@ -48,10 +60,38 @@ export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
     () => getTrainingStats(state.trainingLog, state),
     [state]
   );
+  // Only days with notes; days without any can be filled in from the calendar.
   const records = useMemo(
-    () => getListedTrainings(state.trainingLog, state),
+    () => getListedTrainings(state.trainingLog, state).filter(hasNotes),
     [state]
   );
+
+  // Kept on this device until the user changes it, so it survives navigation and reloads.
+  const [storedDay, setStoredDay] = useState<number | null>(readStoredDayFilter);
+  const dayLabels = useMemo(
+    () => getCycleDayFilterLabels(state.cycleDays),
+    [state.cycleDays]
+  );
+  const activeDay = storedDay !== null && storedDay < dayLabels.length ? storedDay : null;
+  const visibleRecords = useMemo(
+    () =>
+      activeDay === null
+        ? records
+        : records.filter((r) => isSessionOfCycleDay(r, activeDay)),
+    [records, activeDay]
+  );
+
+  const recordsRef = useRef<HTMLDivElement>(null);
+
+  function selectDay(next: number | null) {
+    setStoredDay(next);
+    writeStoredDayFilter(next);
+    // Switching from the sticky bar mid-list: start the new list from its newest record.
+    const section = recordsRef.current;
+    if (section && section.getBoundingClientRect().top < 0) {
+      section.scrollIntoView({ block: 'start' });
+    }
+  }
 
   function statusBadge(entry: (typeof records)[number]['entry']) {
     if (isCompletedYes(entry)) {
@@ -120,10 +160,55 @@ export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
               </div>
             </div>
 
-            <div className="glass-panel rounded-3xl p-5 sm:p-6">
-              <h3 className="mb-4 text-sm font-semibold text-ink">{t('log.all')}</h3>
+            <div ref={recordsRef} className="glass-panel rounded-3xl p-5 sm:p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-semibold text-ink">{t('log.all')}</h3>
+                {activeDay !== null ? (
+                  <span className="text-xs text-ink-muted">
+                    {visibleRecords.length} / {records.length}
+                  </span>
+                ) : null}
+              </div>
+              <div
+                role="group"
+                aria-label={t('log.filterLabel')}
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 -mx-5 mb-2 mt-1 flex flex-wrap gap-1.5 bg-[#f6f9fc]/95 px-5 py-2 backdrop-blur-md sm:-mx-6 sm:gap-2 sm:px-6"
+              >
+                {[null, ...dayLabels.map((_, i) => i)].map((day) => {
+                  const active = day === activeDay;
+                  return (
+                    <button
+                      key={day ?? 'all'}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => selectDay(day)}
+                      className={`min-h-11 flex-auto whitespace-nowrap rounded-full border px-2.5 text-sm font-semibold transition sm:flex-none sm:px-5 ${
+                        active
+                          ? 'border-ink bg-ink text-white shadow-soft'
+                          : 'border-ink/10 bg-white text-ink-muted hover:border-ink/20 hover:text-ink'
+                      }`}
+                    >
+                      {day === null ? t('log.filterAll') : dayLabels[day]}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeDay !== null && visibleRecords.length === 0 ? (
+                <div className="py-6 text-center">
+                  <p className="text-sm text-ink-muted">
+                    {t('log.filterEmpty', { group: dayLabels[activeDay] })}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selectDay(null)}
+                    className="mt-3 text-sm font-semibold text-ink underline underline-offset-2"
+                  >
+                    {t('log.filterReset')}
+                  </button>
+                </div>
+              ) : null}
               <ul className="space-y-3">
-                {records.map(({ date, entry, plannedWorkout, isDelayed, label }) => {
+                {visibleRecords.map(({ date, entry, plannedWorkout, isDelayed, label }) => {
                   const badge = statusBadge(entry);
                   const workoutLine = isDelayed
                     ? t('log.pausedOriginal', { workout: plannedWorkout })
