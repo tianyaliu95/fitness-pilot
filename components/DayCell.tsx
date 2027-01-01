@@ -7,9 +7,11 @@ import { useT } from '@/lib/i18n';
 interface DayCellProps {
   day: DayInfo;
   dayNumber: number;
+  /** Belongs to the previous month: dimmed, but still opens. */
+  outsideMonth?: boolean;
 }
 
-export function DayCell({ day, dayNumber }: DayCellProps) {
+export function DayCell({ day, dayNumber, outsideMonth = false }: DayCellProps) {
   const t = useT();
   const isLow = day.carbType === 'low';
   const isPaused = day.isDelayed;
@@ -17,6 +19,8 @@ export function DayCell({ day, dayNumber }: DayCellProps) {
   const todayRing = day.isToday
     ? 'ring-2 ring-inset ring-ink shadow-card sm:scale-[1.02] sm:ring-offset-0'
     : 'hover:shadow-soft sm:hover:scale-[1.05]';
+
+  const dim = outsideMonth ? 'opacity-55' : '';
 
   const status = day.trainingComplete ? (
     <StatusBadge variant="complete" label={t('day.trainingComplete')} />
@@ -28,7 +32,7 @@ export function DayCell({ day, dayNumber }: DayCellProps) {
     return (
       <div
         aria-disabled="true"
-        className="relative flex min-h-[52px] cursor-default flex-col items-center justify-center rounded-xl border border-ink/5 bg-surface p-1.5 sm:min-h-[88px] sm:items-start sm:justify-start sm:rounded-2xl sm:p-3"
+        className={`relative flex min-h-[52px] cursor-default flex-col items-center justify-center rounded-xl border border-ink/5 bg-surface p-1.5 sm:min-h-[88px] sm:items-start sm:justify-start sm:rounded-2xl sm:p-3 ${dim}`}
       >
         <span
           className={`
@@ -57,6 +61,7 @@ export function DayCell({ day, dayNumber }: DayCellProps) {
         sm:min-h-[88px] sm:rounded-2xl sm:border sm:border-ink/5 sm:bg-surface sm:p-3
         ${mobileBg}
         ${todayRing}
+        ${dim}
       `}
     >
       {/* Mobile: date + status; carb/pause shown via cell tint */}

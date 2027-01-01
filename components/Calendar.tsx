@@ -31,10 +31,14 @@ export function Calendar({ state }: CalendarProps) {
     setViewMonth(todayParts.month);
   }, [todayParts.year, todayParts.month]);
 
-  const grid = useMemo(
-    () => getCalendarGrid(viewYear, viewMonth),
-    [viewYear, viewMonth]
-  );
+  // Fill the blanks before the 1st with the end of last month, so recent days stay in reach.
+  const grid = useMemo(() => {
+    const cells = getCalendarGrid(viewYear, viewMonth);
+    const lead = cells.findIndex((date) => date !== null);
+    return cells.map((date, i) =>
+      i < lead ? new Date(viewYear, viewMonth, 1 - lead + i) : date
+    );
+  }, [viewYear, viewMonth]);
 
   const weekdays = getWeekdayLabels([
     t('weekday.0'),
@@ -127,7 +131,12 @@ export function Calendar({ state }: CalendarProps) {
           const iso = formatDateISO(date);
           const dayInfo = buildDayInfo(iso, state);
           return (
-            <DayCell key={iso} day={dayInfo} dayNumber={date.getDate()} />
+            <DayCell
+              key={iso}
+              day={dayInfo}
+              dayNumber={date.getDate()}
+              outsideMonth={date.getMonth() !== viewMonth}
+            />
           );
         })}
       </div>
