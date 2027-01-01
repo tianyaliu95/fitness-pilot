@@ -24,6 +24,7 @@ import { DatePicker } from './DatePicker';
 import { SaveBar } from './SaveBar';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { InstallPrompt } from './InstallPrompt';
+import { BackupExport } from './BackupExport';
 import { useAuth } from '@/lib/auth-context';
 import { useLoginPrompt } from '@/lib/login-prompt';
 import {
@@ -459,6 +460,8 @@ export function ProfilePanel({
           </div>
         )}
       </div>
+
+      <BackupExport state={state} />
 
       {isConfigured && user && (
         <div className="flex justify-center">

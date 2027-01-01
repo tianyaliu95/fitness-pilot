@@ -35,8 +35,8 @@ const FEATURES = [
   {
     zh: '体重、BMI 与训练日志',
     en: 'Weight, BMI & Logs',
-    detailZh: '记录称重趋势，查看完成率与连续打卡。',
-    detailEn: 'Track weigh-ins, BMI reference, completion rate, and streaks.',
+    detailZh: '记录称重趋势，查看完成率。',
+    detailEn: 'Track weigh-ins, BMI reference, and completion rate.',
   },
   {
     zh: '云端同步与 PWA',

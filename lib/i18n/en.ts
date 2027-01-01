@@ -206,7 +206,7 @@ export const en = {
     'Set the cycle start date and the low/high-carb schedule below. Each tab saves on its own.',
   'onboarding.step5Title': 'Workout Log',
   'onboarding.step5Body':
-    'Review past sessions, completion rate, and streaks here. Tap a day to open its detail.',
+    'Review past sessions and completion rate here. Tap a day to open its detail.',
   'onboarding.step6Title': 'Your Profile',
   'onboarding.step6Body':
     'Name, age, height, and BMI live here. Edit them anytime - they help personalize targets.',
@@ -219,6 +219,23 @@ export const en = {
   'onboarding.step8Pause':
     'Pause a Day holds tomorrow on the same cycle day and marks today incomplete - for sick days or travel.',
   'onboarding.step8Reset': 'Reset Cycle sets today to a chosen day in the cycle.',
+  'export.title': 'Data Backup',
+  'export.button': 'Export Excel',
+  'export.working': 'Preparing...',
+  'export.saveFile': 'Save File',
+  'export.never': 'No backup from this device yet',
+  'export.last': 'Last backup: {date}',
+  'export.ready': 'Backup ready: {days} training days, {weights} weigh-ins. Tap Save File to choose where.',
+  'export.done': 'Exported {days} training days, {weights} weigh-ins',
+  'export.error': 'Could not read your full data from the cloud, so nothing was exported. Check your connection and try again.',
+  'export.type': 'Type',
+  'export.plan': 'Planned Workout',
+  'export.completed': 'Status',
+  'export.notes': 'Notes',
+  'export.clipped': '(Note too long; full text is on the last sheet)',
+  'export.sheetPlan': 'Plan and Nutrition',
+  'export.sheetRaw': 'Raw Data',
+  'export.rawHint': 'Full backup for recovery. Do not edit.',
   'profile.deleteWeightConfirm': 'Delete {date}, {weight} kg?',
   'profile.deleteWeight': 'Delete weigh-in for {date}',
   'profile.nameUnset': 'Name Not Set',
@@ -313,10 +330,6 @@ export const en = {
   'log.daysLogged': 'Days Logged',
   'log.completionRate': 'Completion Rate',
   'log.completionHint': '{done} done · {missed} missed',
-  'log.recent7': 'Last 7 days',
-  'log.recent7Hint': '{done}/{total} completed',
-  'log.streak': 'Streak',
-  'log.streakValue': '{days} days',
   'log.withNotes': '{count} with notes',
 
   // Date picker

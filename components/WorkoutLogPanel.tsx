@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import type { AppState } from '@/lib/types';
-import { formatDisplayDate } from '@/lib/day-info';
+import { buildDayInfo, formatDisplayDate } from '@/lib/day-info';
 import {
   getListedTrainings,
   getTrainingStats,
@@ -12,11 +12,8 @@ import {
   isCompletedYes,
   isSessionOfCycleDay,
 } from '@/lib/training-log';
-import {
-  getCycleDayFilterLabels,
-  readStoredDayFilter,
-  writeStoredDayFilter,
-} from '@/lib/workout-filter';
+import { useTodayISO } from '@/lib/today-context';
+import { getCycleDayFilterLabels } from '@/lib/workout-filter';
 import { useLocale, useT } from '@/lib/i18n';
 import {
   tourScrollMarginClass,
@@ -26,28 +23,6 @@ import {
 
 interface WorkoutLogPanelProps {
   state: AppState;
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  accent,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  accent?: string;
-}) {
-  return (
-    <div className="rounded-2xl bg-surface px-4 py-3.5">
-      <p className="text-sm font-medium text-ink-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-extrabold tracking-tight ${accent ?? 'text-ink'}`}>
-        {value}
-      </p>
-      {hint && <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>}
-    </div>
-  );
 }
 
 export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
@@ -66,13 +41,21 @@ export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
     [state]
   );
 
-  // Kept on this device until the user changes it, so it survives navigation and reloads.
-  const [storedDay, setStoredDay] = useState<number | null>(readStoredDayFilter);
+  // Opens on today's cycle day (following cycle resets). A manual choice only lasts
+  // until the user leaves this page or the date rolls over.
+  const todayIso = useTodayISO();
+  const todayDay = useMemo(() => {
+    const today = buildDayInfo(todayIso, state);
+    return today.isCycleActive && !today.isDelayed ? today.cycleDayIndex : null;
+  }, [todayIso, state]);
+  const [picked, setPicked] = useState<{ on: string; day: number | null } | null>(null);
+  const selectedDay = picked?.on === todayIso ? picked.day : todayDay;
   const dayLabels = useMemo(
     () => getCycleDayFilterLabels(state.cycleDays),
     [state.cycleDays]
   );
-  const activeDay = storedDay !== null && storedDay < dayLabels.length ? storedDay : null;
+  const activeDay =
+    selectedDay !== null && selectedDay < dayLabels.length ? selectedDay : null;
   const visibleRecords = useMemo(
     () =>
       activeDay === null
@@ -84,8 +67,7 @@ export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
   const recordsRef = useRef<HTMLDivElement>(null);
 
   function selectDay(next: number | null) {
-    setStoredDay(next);
-    writeStoredDayFilter(next);
+    setPicked({ on: todayIso, day: next });
     // Switching from the sticky bar mid-list: start the new list from its newest record.
     const section = recordsRef.current;
     if (section && section.getBoundingClientRect().top < 0) {
@@ -117,48 +99,31 @@ export function WorkoutLogPanel({ state }: WorkoutLogPanelProps) {
       >
         {records.length > 0 ? (
           <>
-            <div className="glass-panel rounded-3xl p-5 sm:p-6">
-              <h3 className="mb-4 text-sm font-semibold text-ink">{t('log.summary')}</h3>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatCard label={t('log.daysLogged')} value={String(stats.totalRecorded)} />
-                <StatCard
-                  label={t('log.completionRate')}
-                  value={stats.completionRate !== null ? `${stats.completionRate}%` : '-'}
-                  hint={t('log.completionHint', {
-                    done: stats.completedCount,
-                    missed: stats.missedCount,
-                  })}
-                  accent="text-success-text"
-                />
-                <StatCard
-                  label={t('log.recent7')}
-                  value={
-                    stats.recent7Rate !== null ? `${stats.recent7Rate}%` : '-'
-                  }
-                  hint={
-                    stats.recent7Total > 0
-                      ? t('log.recent7Hint', {
-                          done: stats.recent7Completed,
-                          total: stats.recent7Total,
-                        })
-                      : undefined
-                  }
-                />
-                <StatCard
-                  label={t('log.streak')}
-                  value={
-                    stats.currentCompleteStreak > 0
-                      ? t('log.streakValue', { days: stats.currentCompleteStreak })
-                      : '-'
-                  }
-                  hint={
-                    stats.withNotesCount > 0
-                      ? t('log.withNotes', { count: stats.withNotesCount })
-                      : undefined
-                  }
-                />
-              </div>
-            </div>
+            <section
+              aria-label={t('log.summary')}
+              className="glass-panel rounded-3xl px-5 py-3.5 sm:px-6"
+            >
+              <dl className="flex items-baseline gap-x-6 text-sm text-ink-muted">
+                <div className="flex items-baseline gap-2">
+                  <dt>{t('log.daysLogged')}</dt>
+                  <dd className="text-lg font-extrabold text-ink">{stats.totalRecorded}</dd>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <dt>{t('log.completionRate')}</dt>
+                  <dd className="text-lg font-extrabold text-success-text">
+                    {stats.completionRate !== null ? `${stats.completionRate}%` : '-'}
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-0.5 text-xs text-ink-faint">
+                {t('log.withNotes', { count: stats.withNotesCount })}
+                {' · '}
+                {t('log.completionHint', {
+                  done: stats.completedCount,
+                  missed: stats.missedCount,
+                })}
+              </p>
+            </section>
 
             <div ref={recordsRef} className="glass-panel rounded-3xl p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-3">

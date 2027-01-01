@@ -23,10 +23,6 @@ export interface TrainingStats {
   missedCount: number;
   completionRate: number | null;
   withNotesCount: number;
-  recent7Completed: number;
-  recent7Total: number;
-  recent7Rate: number | null;
-  currentCompleteStreak: number;
 }
 
 export function parseTrainingStatus(value: unknown): TrainingStatus {
@@ -185,37 +181,11 @@ export function getTrainingStats(trainingLog: TrainingLog, state: AppState): Tra
       ? Math.round((completedCount / markedEntries.length) * 100)
       : null;
 
-  const sortedDates = listed.map(({ date }) => date);
-  const recent7 = sortedDates.slice(0, 7);
-  const recent7Marked = recent7.filter((d) => {
-    const entry = trainingLog[d] ?? { completed: 'unknown' as TrainingStatus, notes: '' };
-    return isRecordedEntry(entry);
-  });
-  const recent7Completed = recent7Marked.filter((d) =>
-    isCompletedYes(trainingLog[d] ?? { completed: 'unknown', notes: '' })
-  ).length;
-  const recent7Total = recent7Marked.length;
-  const recent7Rate =
-    recent7Total > 0 ? Math.round((recent7Completed / recent7Total) * 100) : null;
-
-  let currentCompleteStreak = 0;
-  for (const { date, entry } of listed) {
-    if (isCompletedYes(entry)) {
-      currentCompleteStreak++;
-    } else {
-      break;
-    }
-  }
-
   return {
     totalRecorded,
     completedCount,
     missedCount,
     completionRate,
     withNotesCount,
-    recent7Completed,
-    recent7Total,
-    recent7Rate,
-    currentCompleteStreak,
   };
 }
